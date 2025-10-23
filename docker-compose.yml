@@ -1,0 +1,42 @@
+version: "3.9"
+
+services:
+  unbound:
+    image: mvance/unbound:latest
+    container_name: unbound-validator
+    restart: unless-stopped
+    ports:
+      - "1053:53/udp"
+      - "1053:53/tcp"
+    environment:
+      - VERBOSITY=1
+      - LOGFILE=/dev/stdout
+    volumes:
+      - ./unbound-data:/opt/unbound/etc/unbound/
+    healthcheck:
+      test: ["CMD", "dig", "@127.0.0.1", "example.com"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - dnsnet
+
+  dns-spoof-detector:
+    build: .
+    container_name: dns-spoof-detector
+    depends_on:
+      - unbound
+    volumes:
+      - .:/app
+    working_dir: /app
+    environment:
+      - VALIDATING_RESOLVER=unbound-validator:53
+      - TRUSTED_RESOLVERS=1.1.1.1,8.8.8.8
+      - SQLITE_DB=/app/events.db
+    command: python src/main.py check-file tools/sample_hosts.txt --output results.csv
+    networks:
+      - dnsnet
+
+networks:
+  dnsnet:
+    driver: bridge

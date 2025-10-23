@@ -1,0 +1,5 @@
+example.com
+iana.org
+dnssec-failed.org
+cloudflare.com
+ietf.org
